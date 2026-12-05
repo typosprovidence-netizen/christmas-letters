@@ -32,7 +32,7 @@ export const publicLetter: Letter = {
     '每当想到这些，就会觉得圣诞节真是一个很美好的节日。',
     '也希望你在这个冬天，不会因为孤独而感到寒冷，也能收获属于自己的那份温暖。',
     '祝你圣诞快乐！',
-  ].join('\\n\\n'),
+  ].join('\n\n'),
 };
 
 export function validateDraft(draft: Draft): string | undefined {
