@@ -391,3 +391,54 @@ img { display: block; max-inline-size: 100%; }
   line-height: 1.6;
   text-align: center;
 }
+
+/* Reading experience: keep the letter comfortable and the candle out of the text. */
+.reading {
+  width: min(100%, 760px);
+}
+.reading .paper {
+  width: 100%;
+  min-width: 0;
+  padding: clamp(44px, 6vw, 62px) clamp(25px, 6.5vw, 58px);
+  font-size: clamp(1rem, 1.6vw, 1.12rem);
+  line-height: 2;
+  text-wrap: pretty;
+}
+.paper-to { letter-spacing: .04em; }
+.paper-from { letter-spacing: .045em; }
+
+.reading > .candle {
+  position: relative;
+  inset: auto;
+  width: fit-content;
+  min-width: 0;
+  margin: 18px auto 0;
+  padding: 8px 12px;
+  scale: 1;
+  color: #e5c795;
+}
+.reading-actions { margin-top: 22px; }
+
+@media (max-width: 760px) {
+  .reading-heading { margin-block-end: 20px; }
+  .reading .paper {
+    padding: clamp(42px, 11vw, 52px) clamp(22px, 6vw, 28px);
+    font-size: 1rem;
+    line-height: 2;
+  }
+  .reading .paper-sprig { width: 58px; }
+  .reading > .candle { margin-top: 14px; }
+  .reading-actions { margin-top: 18px; }
+  .reading-actions .button {
+    flex: 1 1 154px;
+    max-width: 240px;
+    min-width: 0;
+    padding-inline: 12px;
+  }
+}
+
+@media (max-width: 375px) {
+  .reading .paper { padding-inline: 22px; }
+  .reading .paper-sprig { width: 52px; }
+  .reading-heading h1 { font-size: clamp(27px, 8vw, 30px); }
+}
