@@ -382,3 +382,12 @@ img { display: block; max-inline-size: 100%; }
   .foil, .paper-body.foil-on-paper:not(.paper-placeholder) { color: CanvasText; background: none; filter: none; }
   .frame-corner, .paper::before, .paper::after { border-color: CanvasText; }
 }
+
+.draft-note {
+  max-width: 1020px;
+  margin: -13px auto 24px;
+  color: var(--muted);
+  font-size: .82rem;
+  line-height: 1.6;
+  text-align: center;
+}
