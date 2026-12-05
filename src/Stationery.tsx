@@ -1,0 +1,75 @@
+import type { PointerEvent } from 'react';
+import { Icon, Sprig } from './Icons';
+import type { Draft, Seal } from './letter';
+
+export const sealNames: Record<Seal, string> = {
+  tree: '圣诞树',
+  star: '星星',
+  snow: '雪花',
+  candle: '蜡烛',
+};
+
+export function trackFoil(event: PointerEvent<HTMLElement>) {
+  const region = event.currentTarget;
+  const bounds = region.getBoundingClientRect();
+  const x = Math.min(100, Math.max(0, (event.clientX - bounds.left) / bounds.width * 100));
+  region.style.setProperty('--foil-x', `${x}%`);
+}
+
+export function Paper({ draft, preview = false }: { draft: Draft; preview?: boolean }) {
+  return (
+    <article className={`paper${preview ? ' paper-preview' : ''}`} onPointerMove={trackFoil} onPointerDown={trackFoil}>
+      <Sprig className="paper-sprig paper-sprig-top" />
+      <Sprig className="paper-sprig paper-sprig-bottom" />
+      <div className="paper-mark"><Icon name="sparkle" size={22} /></div>
+      {(draft.to.trim() || preview) && (
+        <p className="paper-to">{draft.to.trim() ? <>致 <span>{draft.to}</span></> : '致想念的人'}</p>
+      )}
+      <div className={`paper-body${draft.foil ? ' foil foil-on-paper' : ''}${!draft.body.trim() ? ' paper-placeholder' : ''}`}>
+        {draft.body.trim() ? draft.body : '你写下的话，会出现在这张信纸上。'}
+      </div>
+      {(draft.from.trim() || preview) && <p className="paper-from">—— {draft.from.trim() ? draft.from : '你的署名'}</p>}
+    </article>
+  );
+}
+
+export function Wax({ seal }: { seal: Seal }) {
+  return <span className="wax" aria-hidden="true"><Icon name={seal} size={32} /></span>;
+}
+
+export function Envelope({ seal, to, onOpen }: { seal: Seal; to?: string; onOpen?: () => void }) {
+  return (
+    <div className="envelope">
+      <div className="envelope-float">
+        <div className="envelope-base" aria-hidden="true" />
+        <div className="envelope-flap" aria-hidden="true">
+          <Sprig className="envelope-sprig envelope-sprig-left" />
+          <Sprig className="envelope-sprig envelope-sprig-right" />
+        </div>
+        <div className="envelope-insert" aria-hidden="true">
+          <div className="insert-sheet"><Icon name="sparkle" size={19} /></div>
+          <div className="insert-fold" />
+        </div>
+        <div className="envelope-pocket" aria-hidden="true" />
+        {to?.trim() && <span className="envelope-address">致 {to}</span>}
+        {onOpen ? (
+          <button className="envelope-seal seal-control" type="button" onClick={onOpen} aria-label="拆开火漆">
+            <Wax seal={seal} />
+          </button>
+        ) : <span className="envelope-seal"><Wax seal={seal} /></span>}
+      </div>
+    </div>
+  );
+}
+
+export function Candle({ lit, onToggle }: { lit: boolean; onToggle: () => void }) {
+  return (
+    <button className="candle" type="button" data-lit={lit} onClick={onToggle} aria-label={lit ? '熄灭烛光' : '点亮烛光'}>
+      <span className="candle-art" aria-hidden="true">
+        <span className="flame-glow" /><span className="candle-flame" /><span className="candle-wick" />
+        <span className="candle-wax" /><span className="candle-dish" />
+      </span>
+      <span>{lit ? '烛光已点亮' : '点亮烛光'}</span>
+    </button>
+  );
+}
