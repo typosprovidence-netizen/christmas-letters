@@ -120,3 +120,51 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* A brief, tactile wax break: a hairline crack and two small fragments. */
+.receive-page[data-phase="opening"] .envelope-seal::before,
+.receive-page[data-phase="opening"] .envelope-seal::after {
+  content: "";
+  position: absolute;
+  z-index: 7;
+  top: 51%;
+  width: 10px;
+  height: 8px;
+  border-radius: 2px;
+  background: linear-gradient(135deg, #c16a5b, #742b35 72%);
+  box-shadow: 0 1px 3px #210c10a8;
+  opacity: 0;
+  pointer-events: none;
+}
+.receive-page[data-phase="opening"] .envelope-seal::before {
+  left: 23%;
+  animation: wax-shard-left var(--motion-crack) ease-out both;
+}
+.receive-page[data-phase="opening"] .envelope-seal::after {
+  right: 23%;
+  animation: wax-shard-right var(--motion-crack) ease-out both;
+}
+.receive-page[data-phase="opening"] .envelope-seal .wax::after {
+  content: "";
+  position: absolute;
+  inset: 13% 0;
+  background: linear-gradient(108deg, transparent 43%, #f0c47c 47% 51%, transparent 55%);
+  clip-path: polygon(48% 0, 57% 31%, 43% 47%, 60% 65%, 52% 100%, 45% 100%, 52% 65%, 36% 47%, 50% 31%, 43% 0);
+  animation: wax-crack var(--motion-crack) ease-out both;
+}
+
+@keyframes wax-crack {
+  0%, 18% { opacity: 0; }
+  36% { opacity: .95; }
+  100% { opacity: 0; }
+}
+@keyframes wax-shard-left {
+  0%, 25% { opacity: 0; transform: translate(0, 0) scale(.4) rotate(0); }
+  34% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-21px, -17px) scale(.85) rotate(-70deg); }
+}
+@keyframes wax-shard-right {
+  0%, 25% { opacity: 0; transform: translate(0, 0) scale(.4) rotate(0); }
+  34% { opacity: 1; }
+  100% { opacity: 0; transform: translate(22px, -13px) scale(.8) rotate(62deg); }
+}
