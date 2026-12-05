@@ -66,6 +66,7 @@ export function Compose({ draft, setDraft, onPrepare }: ComposeProps) {
         <h1 className="screen-title" tabIndex={-1}>写一封信</h1>
         <p>给此刻想起的那个人。</p>
       </header>
+      <p className="draft-note">温馨提示：刷新或关闭页面后，尚未封装的草稿会丢失。</p>
       <div className="workspace">
         <form className="compose-form" onSubmit={submit} noValidate>
           <label htmlFor="recipient">写给 <span>可选</span></label>
@@ -201,7 +202,7 @@ export function Sent({ url, onNew }: { url: string; onNew: () => void }) {
       <section className="share-panel" aria-label="分享来信">
         <label htmlFor="share-link">专属来信链接</label>
         <input ref={field} id="share-link" type="url" value={url} readOnly onFocus={(event) => event.currentTarget.select()} />
-        <p className="privacy"><Icon name="lock" size={15} />获得分享链接的人可以阅读信件，请只把链接交给你愿意分享的人。</p>
+        <p className="privacy"><Icon name="lock" size={15} />信件内容保存在专属链接中，不会上传到本站服务器。获得链接的人都可以阅读，链接不会自动过期，请只分享给你愿意分享的人。</p>
         <div className="button-row">
           <button className="button button-gold" type="button" onClick={copy}><Icon name={copied ? 'check' : 'link'} size={18} />{copied ? '已复制' : '复制链接'}</button>
           {nativeShare && <button className="button button-outline" type="button" onClick={share}><Icon name="share" size={18} />分享来信</button>}
@@ -284,11 +285,17 @@ export function Receive({ letter, isPublic, reduced, warm, setWarm, onNew, onRep
           <h1 className={isReading ? 'screen-title' : ''} tabIndex={-1} ref={heading}>{isPublic ? '一封冬日公开信' : '打开你的来信'}</h1>
           {isPublic && <p>来自创作者 typos</p>}
         </header>
-        <Paper draft={letter} />
+        <Paper draft={letter} signaturePrefix={isPublic ? '' : '—— '} />
         {isReading && <Candle lit={warm} onToggle={() => setWarm(!warm)} />}
         <div className="reading-actions button-row">
-          <a className="button button-gold" href="#write" onClick={onNew}><Icon name="pen" size={18} />写一封新的信</a>
-          <a className="button button-outline" href="#write" onClick={onReply}><Icon name="mail" size={18} />给寄信人回信</a>
+          {isPublic ? (
+            <a className="button button-gold" href="#write" onClick={onNew}><Icon name="pen" size={18} />也写一封信</a>
+          ) : (
+            <>
+              <a className="button button-gold" href="#write" onClick={onNew}><Icon name="pen" size={18} />写一封新的信</a>
+              <a className="button button-outline" href="#write" onClick={onReply}><Icon name="mail" size={18} />给寄信人回信</a>
+            </>
+          )}
         </div>
       </div>}
     </main>
