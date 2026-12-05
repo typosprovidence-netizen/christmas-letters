@@ -16,7 +16,7 @@ export function trackFoil(event: PointerEvent<HTMLElement>) {
   region.style.setProperty('--foil-x', `${x}%`);
 }
 
-export function Paper({ draft, preview = false }: { draft: Draft; preview?: boolean }) {
+export function Paper({ draft, preview = false, signaturePrefix = '—— ' }: { draft: Draft; preview?: boolean; signaturePrefix?: string }) {
   return (
     <article className={`paper${preview ? ' paper-preview' : ''}`} onPointerMove={trackFoil} onPointerDown={trackFoil}>
       <Sprig className="paper-sprig paper-sprig-top" />
@@ -28,7 +28,7 @@ export function Paper({ draft, preview = false }: { draft: Draft; preview?: bool
       <div className={`paper-body${draft.foil ? ' foil foil-on-paper' : ''}${!draft.body.trim() ? ' paper-placeholder' : ''}`}>
         {draft.body.trim() ? draft.body : '你写下的话，会出现在这张信纸上。'}
       </div>
-      {(draft.from.trim() || preview) && <p className="paper-from">—— {draft.from.trim() ? draft.from : '你的署名'}</p>}
+      {(draft.from.trim() || preview) && <p className="paper-from">{draft.from.trim() ? `${signaturePrefix}${draft.from}` : '—— 你的署名'}</p>}
     </article>
   );
 }
@@ -64,12 +64,11 @@ export function Envelope({ seal, to, onOpen }: { seal: Seal; to?: string; onOpen
 
 export function Candle({ lit, onToggle }: { lit: boolean; onToggle: () => void }) {
   return (
-    <button className="candle" type="button" data-lit={lit} onClick={onToggle} aria-label={lit ? '熄灭烛光' : '点亮烛光'}>
+    <button className="candle" type="button" data-lit={lit} onClick={onToggle} aria-label={lit ? '熄灭烛光' : '点亮烛光'} aria-pressed={lit}>
       <span className="candle-art" aria-hidden="true">
         <span className="flame-glow" /><span className="candle-flame" /><span className="candle-wick" />
         <span className="candle-wax" /><span className="candle-dish" />
       </span>
-      <span>{lit ? '烛光已点亮' : '点亮烛光'}</span>
     </button>
   );
 }
