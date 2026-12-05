@@ -21,6 +21,7 @@ test('writes, previews, seals, copies, opens in a separate tab and replies', asy
   await page.goto('./');
   await expect(page.locator('.hero-photo img')).toHaveJSProperty('naturalWidth', 1440);
   await page.getByRole('link', { name: '写一封圣诞来信' }).click();
+  await expect(page.getByText('草稿只保留在当前标签页，刷新或关闭会丢失。')).toBeVisible();
   await page.getByRole('button', { name: '封装这封信' }).click();
   await expect(page.getByRole('alert')).toContainText('请先');
 
@@ -39,6 +40,7 @@ test('writes, previews, seals, copies, opens in a separate tab and replies', asy
 
   const share = page.getByLabel('专属来信链接');
   await expect(share).toBeVisible();
+  await expect(page.locator('.privacy')).toContainText('拿到完整链接的人可以阅读并转发');
   const url = await share.inputValue();
   expect(new URL(url).pathname).toBe(new URL(page.url()).pathname);
   expect(new URL(url).search).toBe('');
@@ -56,7 +58,7 @@ test('writes, previews, seals, copies, opens in a separate tab and replies', asy
   await expect(recipient.locator('.receive-page')).toHaveAttribute('data-phase', 'read', { timeout: 1_000 });
   await expect(recipient.getByRole('article').locator('.paper-body')).toHaveText(body);
   await expect(recipient.getByRole('article').locator('em')).toHaveCount(0);
-  await expect(recipient.getByRole('button', { name: '熄灭烛光' })).toBeVisible();
+  await expect(recipient.getByRole('button', { name: '烛光' })).toHaveAttribute('aria-pressed', 'true');
   await recipient.getByRole('link', { name: '给寄信人回信' }).click();
   await expect(recipient.getByLabel('写给')).toHaveValue('小冬');
   await expect(recipient.getByLabel('信件正文')).toHaveValue('');
@@ -72,22 +74,69 @@ test('opens the signed public letter with the full animation, then toggles the c
   await wax.focus();
   await wax.press('Enter');
   await expect(receive).toHaveAttribute('data-phase', 'opening');
+  await expect(page.locator('.wax-crack path')).toHaveCSS('animation-name', 'wax-crack');
+  await expect(page.locator('.wax-piece')).toHaveCount(2);
   await expect(page.locator('.envelope-flap')).toHaveCSS('animation-name', 'flap-open');
   await expect(page.locator('.envelope-insert')).toHaveCSS('animation-name', 'paper-extract');
+  const topBefore = await page.locator('.reading > .paper').evaluate((paper) => (paper as HTMLElement).offsetTop);
   await expect(receive).toHaveAttribute('data-phase', 'read', { timeout: 3200 });
-  await expect(page.getByRole('article')).toContainText('—— typos');
+  const article = page.getByRole('article');
+  await expect(article.locator('.paper-body > p')).toHaveText([
+    '亲爱的朋友：',
+    '很高兴遇见你，正在阅读这段文字的朋友。',
+    '我做「圣诞来信」这个项目，最初的想法其实很简单，就是希望大家能够在这里得到一些温暖，也能够收到一份真诚的祝福。',
+    '如今，我们越来越习惯独立地生活，却也可能在这样的生活中感到孤独。如果在这样的时刻，能够收到这么一封来信，真真切切地感受到有人在惦记着自己，我想，那一定是一件非常非常令人开心的事情。',
+    '我也很期待圣诞节张灯结彩的样子。无论是商业街也好，广场也好，那些圣诞树、拐杖糖、灯饰、彩色丝带，还有装扮成圣诞老人的人们。',
+    '每当想到这些，就会觉得圣诞节真是一个很美好的节日。',
+    '也希望你在这个冬天，不会因为孤独而感到寒冷，也能收获属于自己的那份温暖。',
+    '祝你圣诞快乐！',
+  ]);
+  await expect(article.locator('.paper-from')).toHaveText('typos 敬上');
+  expect(await article.evaluate((paper) => (paper as HTMLElement).offsetTop)).toBe(topBefore);
   await expect(page.getByRole('heading', { name: '一封冬日公开信' })).toBeFocused();
-  await page.getByRole('button', { name: '熄灭烛光' }).click();
+  const candle = page.getByRole('button', { name: '烛光' });
+  await expect(candle).toHaveText('');
+  await expect(candle).toHaveAttribute('aria-pressed', 'true');
+  await candle.click();
+  await expect(candle).toHaveAttribute('aria-pressed', 'false');
   await expect(page.locator('.site')).not.toHaveClass(/site-warm/);
-  await page.getByRole('button', { name: '点亮烛光' }).click();
+  await candle.click();
   await expect(page.locator('.site')).toHaveClass(/site-warm/);
+  await expect(page.getByRole('link', { name: '给寄信人回信' })).toHaveCount(0);
+  await page.getByRole('link', { name: '也写一封信' }).click();
+  await expect(page.getByLabel('信件正文')).toBeVisible();
 });
 
 test('skips motion and restores the reading page immediately', async ({ page }) => {
   await page.goto('./#winter-letter');
   await page.getByRole('button', { name: '跳过动画' }).click();
   await expect(page.locator('.receive-page')).toHaveAttribute('data-phase', 'read');
-  await expect(page.getByRole('article')).toContainText('圣诞快乐。');
+  await expect(page.getByRole('article')).toContainText('祝你圣诞快乐！');
+});
+
+test.describe('touch opening and reading layout', () => {
+  test.use({ hasTouch: true });
+
+  for (const width of [375, 390, 430]) {
+    test(`opens with touch and reserves space for the candle at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 850 });
+      await page.goto('./#winter-letter');
+      await expectNoOverflow(page);
+      await page.getByRole('button', { name: '拆开火漆' }).tap({ force: true });
+      await expect(page.locator('.receive-page')).toHaveAttribute('data-phase', 'opening');
+      await expectNoOverflow(page);
+      await expect(page.locator('.receive-page')).toHaveAttribute('data-phase', 'read', { timeout: 3200 });
+      const candle = page.getByRole('button', { name: '烛光' });
+      const candleBounds = await candle.boundingBox();
+      const paperBounds = await page.getByRole('article').boundingBox();
+      expect(candleBounds!.width).toBeGreaterThanOrEqual(44);
+      expect(candleBounds!.height).toBeGreaterThanOrEqual(44);
+      expect(candleBounds!.y + candleBounds!.height).toBeLessThanOrEqual(paperBounds!.y);
+      await candle.tap();
+      await expect(candle).toHaveAttribute('aria-pressed', 'false');
+      await expectNoOverflow(page);
+    });
+  }
 });
 
 test('enables browser sharing when available and copies the author nickname', async ({ page }) => {

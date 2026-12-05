@@ -5,10 +5,11 @@
 .winter-backdrop::before, .winter-backdrop::after { transition: opacity 1.05s var(--ease-paper); }
 .foil { transition: filter 220ms ease; }
 .hero-photo img { animation: winter-breath 6s ease-in-out infinite; }
-.receive-page[data-phase="closed"] .envelope-float { animation: envelope-hover 6s ease-in-out infinite; }
-.receive-page[data-phase="closed"] .envelope:focus-within .envelope-float { animation-play-state: paused; }
+.receive-scene .envelope { animation: envelope-hover 6s ease-in-out infinite; }
+.receive-page[data-phase="opening"] .envelope,
+.receive-scene .envelope:focus-within { animation-play-state: paused; }
 @media (hover: hover) {
-  .receive-page[data-phase="closed"] .envelope:hover .envelope-float { animation-play-state: paused; }
+  .receive-scene .envelope:hover { animation-play-state: paused; }
 }
 .seal-control .wax { transition: color 150ms ease, box-shadow 150ms ease, scale 150ms ease; }
 .seal-control:active .wax { scale: .94; }
@@ -17,11 +18,20 @@
   animation: stage-copy-out 230ms ease both;
 }
 .receive-page[data-phase="opening"] .envelope-float {
-  animation: envelope-out 520ms var(--ease-paper) 1.46s both;
+  animation: envelope-out var(--motion-exit) var(--ease-paper) var(--motion-exitAt) both;
 }
-.receive-page[data-phase="opening"] .envelope-seal {
-  animation: wax-break var(--motion-crack) var(--ease-paper) both;
+.receive-page[data-phase="opening"] .receive-controls {
+  animation: stage-copy-out var(--motion-exit) ease var(--motion-exitAt) both;
 }
+.receive-page[data-phase="opening"] .envelope-seal > .wax {
+  animation: wax-vanish 1ms step-end var(--motion-splitAt) both;
+}
+.wax-crack path { animation: wax-crack var(--motion-crack) ease-out both; }
+.wax-piece {
+  animation: wax-split var(--motion-split) var(--ease-paper) var(--motion-splitAt) forwards;
+}
+.wax-piece-left { --wax-x: -12px; --wax-y: 13px; --wax-turn: -13deg; }
+.wax-piece-right { --wax-x: 12px; --wax-y: 18px; --wax-turn: 17deg; }
 .receive-page[data-phase="opening"] .envelope-flap {
   animation: flap-open var(--motion-flap) var(--ease-flap) var(--motion-flapAt) both;
 }
@@ -34,11 +44,7 @@
 .receive-page[data-phase="opening"] .reading {
   animation: reading-in var(--motion-read) var(--ease-paper) var(--motion-readAt) both;
 }
-.receive-page[data-phase="read"] .paper .foil-on-paper {
-  animation: foil-settle 900ms var(--ease-paper) both;
-}
-.candle { animation: candle-in 740ms var(--ease-paper) both; }
-.candle :is(.candle-flame, .flame-glow) { transition: opacity 390ms ease; }
+.candle :is(.candle-flame, .flame-glow) { transition: opacity 285ms ease; }
 .candle[data-lit="true"] .candle-flame { animation: flame-sway 4s ease-in-out infinite; }
 
 .seal-page[data-sealing="false"] .envelope-flap {
@@ -68,10 +74,16 @@
 @keyframes winter-breath { 0%, 100% { transform: scale(1.025) translateY(0); } 50% { transform: scale(1.035) translateY(-.45%); } }
 @keyframes envelope-hover { 0%, 100% { transform: translateY(0) rotate(-.55deg); } 50% { transform: translateY(-8px) rotate(.55deg); } }
 @keyframes stage-copy-out { to { opacity: 0; transform: translateY(-5px); } }
-@keyframes wax-break {
-  0% { transform: scale(1); filter: brightness(1); }
-  44% { transform: scale(.9) rotate(-5deg); filter: brightness(1.42); }
-  100% { transform: translate(8px, 15px) scale(.86) rotate(-16deg); opacity: 0; }
+@keyframes wax-crack {
+  from { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: .85; }
+  88% { opacity: 1; }
+  to { stroke-dasharray: 1; stroke-dashoffset: 0; opacity: 0; }
+}
+@keyframes wax-vanish { to { opacity: 0; } }
+@keyframes wax-split {
+  from { opacity: 1; transform: translate(0, 0) rotate(0); }
+  50% { opacity: .88; }
+  to { opacity: 0; transform: translate(var(--wax-x), var(--wax-y)) rotate(var(--wax-turn)); }
 }
 @keyframes flap-open {
   0% { transform: perspective(800px) rotateX(0deg); z-index: 4; }
@@ -80,21 +92,19 @@
   100% { transform: perspective(800px) rotateX(168deg); z-index: 1; }
 }
 @keyframes paper-extract {
-  0% { opacity: 1; transform: translateY(9%) rotateX(-17deg) scale(.96); }
-  68% { opacity: 1; transform: translateY(-60%) rotateX(12deg); }
-  100% { opacity: 1; transform: translateY(-69%) rotateX(0deg) scale(1.05); }
+  0% { opacity: 1; transform: translateY(9%) rotateX(-14deg) scale(.97); }
+  72% { opacity: 1; transform: translateY(-95%) rotateX(7deg) scale(1); }
+  100% { opacity: 1; transform: translateY(-105%) rotateX(0deg) scale(1); }
 }
 @keyframes paper-unfold {
   0% { transform: perspective(480px) rotateX(-123deg); filter: brightness(.85); }
   100% { transform: perspective(480px) rotateX(0deg); filter: brightness(1); }
 }
-@keyframes envelope-out { 0% { opacity: 1; } 62% { opacity: .65; } 100% { opacity: 0; transform: translateY(21px) scale(.97); } }
+@keyframes envelope-out { from { opacity: 1; } to { opacity: 0; transform: translateY(14px) scale(.985); } }
 @keyframes reading-in {
-  from { opacity: 0; transform: translateY(24px) scale(.96); }
+  from { opacity: 0; transform: translateY(13px) scale(.99); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
-@keyframes foil-settle { from { filter: brightness(1.18); } to { filter: drop-shadow(0 .6px 0 #fff4d4); } }
-@keyframes candle-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes flame-sway { 0%, 100% { transform: scale(.94, 1.01) rotate(-3deg); } 50% { transform: scale(1.06, .94) rotate(4deg); } }
 @keyframes paper-fold {
   from { transform: perspective(420px) rotateX(-8deg); }
@@ -119,52 +129,4 @@
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
-}
-
-/* A brief, tactile wax break: a hairline crack and two small fragments. */
-.receive-page[data-phase="opening"] .envelope-seal::before,
-.receive-page[data-phase="opening"] .envelope-seal::after {
-  content: "";
-  position: absolute;
-  z-index: 7;
-  top: 51%;
-  width: 10px;
-  height: 8px;
-  border-radius: 2px;
-  background: linear-gradient(135deg, #c16a5b, #742b35 72%);
-  box-shadow: 0 1px 3px #210c10a8;
-  opacity: 0;
-  pointer-events: none;
-}
-.receive-page[data-phase="opening"] .envelope-seal::before {
-  left: 23%;
-  animation: wax-shard-left var(--motion-crack) ease-out both;
-}
-.receive-page[data-phase="opening"] .envelope-seal::after {
-  right: 23%;
-  animation: wax-shard-right var(--motion-crack) ease-out both;
-}
-.receive-page[data-phase="opening"] .envelope-seal .wax::after {
-  content: "";
-  position: absolute;
-  inset: 13% 0;
-  background: linear-gradient(108deg, transparent 43%, #f0c47c 47% 51%, transparent 55%);
-  clip-path: polygon(48% 0, 57% 31%, 43% 47%, 60% 65%, 52% 100%, 45% 100%, 52% 65%, 36% 47%, 50% 31%, 43% 0);
-  animation: wax-crack var(--motion-crack) ease-out both;
-}
-
-@keyframes wax-crack {
-  0%, 18% { opacity: 0; }
-  36% { opacity: .95; }
-  100% { opacity: 0; }
-}
-@keyframes wax-shard-left {
-  0%, 25% { opacity: 0; transform: translate(0, 0) scale(.4) rotate(0); }
-  34% { opacity: 1; }
-  100% { opacity: 0; transform: translate(-21px, -17px) scale(.85) rotate(-70deg); }
-}
-@keyframes wax-shard-right {
-  0%, 25% { opacity: 0; transform: translate(0, 0) scale(.4) rotate(0); }
-  34% { opacity: 1; }
-  100% { opacity: 0; transform: translate(22px, -13px) scale(.8) rotate(62deg); }
 }
