@@ -77,7 +77,7 @@ function App() {
     page = <About />;
   } else if (result?.status === 'ok') {
     page = <Receive key={hash} letter={result.letter} isPublic={isPublic} reduced={reduced}
-      warm={warm} setWarm={setWarm} onNew={() => newDraft()} onReply={() => newDraft(result.letter.from)} />;
+      setWarm={setWarm} onNew={() => newDraft()} onReply={() => newDraft(result.letter.from)} />;
   } else if (result) {
     page = <Unavailable expired={result.status === 'expired'} />;
   }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Icon } from './Icons';
 import { characterCount, MAX_BODY, SEALS, validateDraft } from './letter';
@@ -73,7 +73,7 @@ export function Compose({ draft, setDraft, onPrepare }: ComposeProps) {
           <label htmlFor="letter-body">信件正文</label>
           <textarea id="letter-body" ref={bodyRef} value={draft.body} onChange={(event) => update('body', event.target.value)}
             placeholder="写下此刻想对 TA 说的话。一句也好，很长也好。" rows={7}
-            required aria-invalid={overLimit || (error && !draft.body.trim()) ? true : undefined} aria-describedby={error ? 'body-count compose-error' : 'body-count'} />
+            required aria-invalid={overLimit || (error && !draft.body.trim()) ? true : undefined} aria-describedby={error ? 'body-count draft-note compose-error' : 'body-count draft-note'} />
           <span id="body-count" className={`body-count${overLimit ? ' over-limit' : ''}`}>{count.toLocaleString('zh-CN')} / {MAX_BODY.toLocaleString('zh-CN')} 字</span>
           <label htmlFor="sender">落款 <span>可选</span></label>
           <input id="sender" value={draft.from} onChange={(event) => update('from', event.target.value)} placeholder="你的署名" autoComplete="off" />
@@ -82,6 +82,7 @@ export function Compose({ draft, setDraft, onPrepare }: ComposeProps) {
           </label>
           {error && <p className="form-error" role="alert" id="compose-error">{error}</p>}
           <button className="button button-gold" type="submit"><Icon name="mail" size={19} />封装这封信</button>
+          <p id="draft-note" className="draft-note">草稿只保留在当前标签页，刷新或关闭会丢失。</p>
         </form>
         <section className="preview" aria-label="信纸预览">
           <div className="preview-label"><i /><span>信纸预览</span><i /></div>
@@ -201,7 +202,7 @@ export function Sent({ url, onNew }: { url: string; onNew: () => void }) {
       <section className="share-panel" aria-label="分享来信">
         <label htmlFor="share-link">专属来信链接</label>
         <input ref={field} id="share-link" type="url" value={url} readOnly onFocus={(event) => event.currentTarget.select()} />
-        <p className="privacy"><Icon name="lock" size={15} />获得分享链接的人可以阅读信件，请只把链接交给你愿意分享的人。</p>
+        <p className="privacy"><Icon name="lock" size={15} />信件内容保存在链接里。拿到完整链接的人可以阅读并转发。新链接没有设定过期时间，请只发给你想分享的人。</p>
         <div className="button-row">
           <button className="button button-gold" type="button" onClick={copy}><Icon name={copied ? 'check' : 'link'} size={18} />{copied ? '已复制' : '复制链接'}</button>
           {nativeShare && <button className="button button-outline" type="button" onClick={share}><Icon name="share" size={18} />分享来信</button>}
@@ -217,50 +218,56 @@ type ReceiveProps = {
   letter: Letter;
   isPublic: boolean;
   reduced: boolean;
-  warm: boolean;
   setWarm: (value: boolean) => void;
   onNew: () => void;
   onReply: () => void;
 };
 
-export function Receive({ letter, isPublic, reduced, warm, setWarm, onNew, onReply }: ReceiveProps) {
+export function Receive({ letter, isPublic, reduced, setWarm, onNew, onReply }: ReceiveProps) {
   const [phase, setPhase] = useState<'closed' | 'opening' | 'read'>('closed');
+  const [lit, setLit] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const skip = useRef<HTMLButtonElement>(null);
   const isReading = phase === 'read';
 
-  function openImmediately() {
+  const finishOpening = useCallback(() => {
     setWarm(true);
+    setLit(true);
     setPhase('read');
-  }
+  }, [setWarm]);
 
   function startOpening() {
     if (phase !== 'closed') return;
-    if (reduced) openImmediately();
+    if (reduced) finishOpening();
     else setPhase('opening');
+  }
+
+  function toggleCandle() {
+    setLit(!lit);
+    setWarm(!lit);
   }
 
   useEffect(() => {
     if (phase !== 'opening') return;
     if (reduced) {
-      setWarm(true);
-      setPhase('read');
+      finishOpening();
       return;
     }
 
     skip.current?.focus({ preventScroll: true });
-    const glow = window.setTimeout(() => setWarm(true), motion.candleAt);
-    const finish = window.setTimeout(() => setPhase('read'), motionEnd);
+    const glow = window.setTimeout(() => setWarm(true), motion.warmAt);
+    const wick = window.setTimeout(() => setLit(true), motion.candleAt);
+    const finish = window.setTimeout(finishOpening, motionEnd + 120);
     return () => {
       window.clearTimeout(glow);
+      window.clearTimeout(wick);
       window.clearTimeout(finish);
     };
-  }, [phase, reduced, setWarm]);
+  }, [phase, reduced, setWarm, finishOpening]);
 
   useEffect(() => {
     if (!isReading) return;
     heading.current?.focus({ preventScroll: true });
-    window.scrollTo(0, 0);
   }, [isReading]);
 
   return (
@@ -272,23 +279,31 @@ export function Receive({ letter, isPublic, reduced, warm, setWarm, onNew, onRep
           <p>{isPublic ? '来自创作者 typos' : letter.from.trim() ? `寄自 ${letter.from}` : '有人为你留下了几句话。'}</p>
         </header>
         <div className="receive-scene">
-          <Envelope seal={letter.seal} to={letter.to} onOpen={phase === 'closed' ? startOpening : undefined} />
+          <Envelope seal={letter.seal} to={letter.to} opening={phase === 'opening'} onOpen={phase === 'closed' ? startOpening : undefined} />
         </div>
         <div className="receive-controls">
           <button className="button button-outline" type="button" onClick={startOpening} disabled={phase === 'opening'}><Icon name="mail" size={19} />{phase === 'closed' ? '拆开来信' : '正在拆信…'}</button>
-          <button className="text-link skip-motion" type="button" ref={skip} onClick={openImmediately}>跳过动画</button>
+          <button className="text-link skip-motion" type="button" ref={skip} onClick={finishOpening}>跳过动画</button>
         </div>
       </div>}
-      {phase !== 'closed' && <div className="reading" inert={!isReading} aria-hidden={!isReading}>
+      {phase !== 'closed' && <div className="reading" inert={!isReading} aria-hidden={!isReading} onAnimationEnd={(event) => {
+        if (phase === 'opening' && event.target === event.currentTarget) finishOpening();
+      }}>
         <header className="reading-heading">
           <h1 className={isReading ? 'screen-title' : ''} tabIndex={-1} ref={heading}>{isPublic ? '一封冬日公开信' : '打开你的来信'}</h1>
           {isPublic && <p>来自创作者 typos</p>}
         </header>
-        <Paper draft={letter} />
-        {isReading && <Candle lit={warm} onToggle={() => setWarm(!warm)} />}
+        <Candle lit={lit} disabled={!isReading} onToggle={toggleCandle} />
+        <Paper draft={letter} isPublic={isPublic} />
         <div className="reading-actions button-row">
-          <a className="button button-gold" href="#write" onClick={onNew}><Icon name="pen" size={18} />写一封新的信</a>
-          <a className="button button-outline" href="#write" onClick={onReply}><Icon name="mail" size={18} />给寄信人回信</a>
+          {isPublic ? (
+            <a className="button button-gold" href="#write"><Icon name="pen" size={18} />也写一封信</a>
+          ) : (
+            <>
+              <a className="button button-gold" href="#write" onClick={onNew}><Icon name="pen" size={18} />写一封新的信</a>
+              <a className="button button-outline" href="#write" onClick={onReply}><Icon name="mail" size={18} />给寄信人回信</a>
+            </>
+          )}
         </div>
       </div>}
     </main>
